@@ -1,52 +1,66 @@
-# Crosswalk · étude de transfert Penn–Fudan V46
+# Crosswalk · Pedestrian detection across domains
 
-## Ouvrir l’application
+Does local contrast enhancement help a pedestrian detector transfer between two image collections? Compare HOG + SVM and YOLOv8n on Penn–Fudan, then inspect the detections behind each score.
 
-Décompressez le dossier, puis double-cliquez sur `Crosswalk.bat`. Le tableau de bord s’ouvre automatiquement dans votre navigateur à l’adresse locale `http://127.0.0.1:8765/`. Le premier lancement requiert Python 3.12 et une connexion Internet pour installer OpenCV et télécharger les images officielles. Les mesures déjà calculées sont incluses et restent disponibles localement. Une fois les ressources téléchargées, l’exploration ne requiert plus Internet. Fermez la fenêtre de commande pour arrêter le serveur.
+[Download ZIP](https://github.com/Fictus-Adeptus/Crosswalk/archive/refs/heads/main.zip) · [Results dashboard](docs/resultats.png) · [Dark theme](docs/nuit.png) · [Guide et protocole en français](docs/guide.fr.md)
 
-Crosswalk réserve le port 8765 ; ATLAS utilise le port 8766. Les deux applications peuvent donc être ouvertes en même temps. Si le port 8765 est occupé, Crosswalk vérifie l’identité du serveur avant toute ouverture du navigateur : il peut retrouver une instance Crosswalk déjà démarrée, ou signaler une occupation par une autre application. Une instance n’est identifiée comme Crosswalk que si `http://127.0.0.1:8765/health` renvoie `crosswalk-v46`.
+![Crosswalk dashboard home with an illustrated pedestrian crossing](docs/accueil.png)
 
-Crosswalk démarre sur une page d’accueil qui présente le projet et ses trois espaces de travail. Aucune image ne s’ouvre au démarrage. La navigation du haut permet de changer d’espace ou de revenir à l’accueil. Le mode sombre est activé par défaut ; le bouton Clair/Sombre dans l’en-tête conserve votre préférence dans le navigateur. L’interface fonctionne avec les ressources locales, sans abonnement ni service externe.
+## Explore the results
 
-### Parcours de l'interface
+**Extract the ZIP and double-click `Crosswalk.bat` on Windows**, or run `python server.py` from the project folder. Python 3.12 is recommended. The default dashboard runs offline with the Python standard library.
 
-1. Ouvrez **Expériences et résultats** depuis l’accueil. Choisissez Penn→Fudan ou Fudan→Penn et Original ou CLAHE. Comparez l’AP50 et le rappel cibles, les références source et leur variation relative. Le curseur de rappel indique les précisions mesurées les plus proches ; les barres comparent l’effet du CLAHE et la matrice contient les huit expériences.
-2. Dans **Inspection des images**, sélectionnez le détecteur, le domaine et l’image à l’aide de la colonne de gauche. Contrôlez les boîtes et le seuil visuel, puis observez les vrais positifs, faux positifs, faux négatifs et le rappel individuel dans l’inspecteur à droite (IoU ≥ 0,5). Seules les prédictions retenues au seuil de calibrage sont disponibles ; le seuil visuel ne modifie pas les métriques publiées. Utilisez −/+, glissez l’image zoomée, ou ouvrez la vue plein écran. Les flèches du clavier changent d’image lorsque la visionneuse a le focus ; les touches +/− modifient le zoom.
-3. Ouvrez **Méthodologie** pour le protocole d’apprentissage, calibrage et évaluation et la référence des données.
-4. Dans les vues Résultats et Inspection, **CSV** exporte la matrice (séparateur point-virgule) et **JSON** exporte l’intégralité des résultats, courbes, paramètres et prédictions.
+1. Open **Résultats** and switch between **Original** and **CLAHE**. Compare precision–recall curves or export all eight runs as CSV or JSON.
+2. Open **Inspection** and change the threshold. The offline view draws the saved ground truth and predictions at the original image proportions. The slider changes the visible predictions only.
+3. To see the photographs underneath the boxes, stop the server with Ctrl+C and launch **Crosswalk_images.bat**.
 
-Double-cliquez sur `Recalculer.bat` pour réexécuter les huit expériences avec les vrais détecteurs. Ce premier recalcul installe également PyTorch CPU et Ultralytics. Les sorties recalculées remplacent progressivement le fichier de résultats. La commande `experiment.py --resume` permet de reprendre les conditions déjà enregistrées.
+| Mode | Windows launcher | First run |
+| --- | --- | --- |
+| Results and annotation viewer | `Crosswalk.bat` | Python only |
+| Photos and contrast processing | `Crosswalk_images.bat` | NumPy, OpenCV and Penn–Fudan images |
+| Reproduce all eight runs | `Recalculer.bat` | Also installs CPU PyTorch, torchvision and Ultralytics and downloads YOLOv8n weights |
 
-## Exécuter l'expérience sous Windows
+## What changed with contrast enhancement?
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe setup_data.py
-.\.venv\Scripts\python.exe experiment.py
+| Source → target | Detector | Original AP50 | CLAHE AP50 |
+| --- | --- | ---: | ---: |
+| Penn → Fudan | HOG + SVM | 0.3702 | 0.3555 |
+| Penn → Fudan | YOLOv8n | 0.9537 | 0.9539 |
+| Fudan → Penn | HOG + SVM | 0.3301 | 0.3362 |
+| Fudan → Penn | YOLOv8n | 0.9745 | 0.9748 |
+
+The effect on HOG changed direction across transfers. YOLOv8n AP50 changed by at most 0.0003 while its target recall decreased in both directions. These results describe a single fixed split. HOG was trained on the source set. YOLOv8n used COCO weights with source-only threshold calibration.
+
+## Code and reproducibility
+
+- [Experiment](experiment.py) splits the source data, calibrates thresholds and evaluates the untouched target domain. The [saved results](public/experiment/results.json) include predictions, curves and split IDs.
+- [Dashboard](public/app.js) renders the curves and matches predictions to annotations at IoU ≥ 0.5. The [animated street](public/scene.js) is illustrative. No frontend build is needed.
+- [Local server](server.py) uses port 8765 by default. Run `python server.py --port 8767` if busy. Test the dashboard data with `python -m unittest discover -s tests -v`. Three additional tests run when the image packages are installed.
+
+<details>
+<summary>Optional photo setup and experiment commands</summary>
+
+From the project root with Python 3.12, create an environment. On Windows, activate it with `.venv/Scripts/Activate.ps1`. On Linux or macOS, use `source .venv/bin/activate`.
+
+```sh
+python -m venv .venv
+# Activate the environment before continuing.
+python -m pip install -r requirements.txt
+python setup_data.py
+python server.py
 ```
 
-Le fichier `public/experiment/results.json` contient les métriques réelles, les détails du calibrage, les courbes précision-rappel et les résultats visuels exportés dans `public/experiment/overlays/`. Le script réutilise les données et poids locaux. Il ne génère aucune valeur simulée.
+For the full CPU experiment on Windows or Linux, stop the server and run the following in the same environment.
 
-## Données
+```sh
+python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-experiment.txt
+python setup_data.py --weights
+python experiment.py
+```
 
-La collection originale Penn–Fudan compte 170 images et 345 piétons. Les masques distribués incluent aussi les petits piétons ou individus fortement occultés ajoutés après l'étude initiale, comme le précise le fichier `readme.txt` de l'archive. L'expérience utilise tous les identifiants des masques, soit 423 instances (263 Penn, 160 Fudan). Les boîtes sont dérivées directement des pixels.
+Use `python experiment.py --resume` to continue an interrupted run. The dashboard keeps its previous results until all eight conditions finish. For a smaller run with the photo dependencies alone, use `python experiment.py --method HOG+SVM --source Penn --output runs/penn`.
 
-- Dataset : [Penn-Fudan Database](https://www.cis.upenn.edu/~jshi/ped_html/), [archive officielle](https://www.cis.upenn.edu/~jshi/ped_html/PennFudanPed.zip).
-- Publication originale : Liming Wang, Jianbo Shi, Gang Song et I-fan Shen, « Object Detection Combining Recognition and Segmentation », ACCV 2007. L’archive officielle contient son propre fichier `readme.txt`, respectant les droits des auteurs.
-- Modèle profond : [Ultralytics YOLOv8](https://docs.ultralytics.com/models/yolov8/), [poids YOLOv8n COCO](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt).
+</details>
 
-Si les fichiers locaux sont absents, télécharger l'archive officielle et la décompresser dans `data/PennFudanPed`, puis télécharger les poids dans `weights/yolov8n.pt`.
-Le script `setup_data.py` effectue ces étapes. Les images restent la propriété de leurs auteurs et proviennent de leur site de recherche. Une distribution du code et des résultats peut laisser les images brutes et les visualisations dérivées hors de l'archive. Après téléchargement, `rebuild_overlays.py` reconstitue les images annotées à partir des prédictions enregistrées.
-Les téléchargements sont comparés aux empreintes SHA-256 des fichiers utilisés lors de l’expérience. L’archive livrée contient les résultats numériques et les coordonnées des boîtes générées pour l’explorateur. Les images originales et les poids ne sont pas redistribués ; le lancement télécharge ces ressources auprès des distributeurs d’origine.
-
-## Protocole
-
-Chaque sens possède un partage source aléatoire fixé par la graine 46 (60 % entraînement, 20 % calibrage, 20 % test). Le domaine cible reste intégralement hors entraînement et calibrage du sens considéré. HOG+SVM apprend des exemples positifs et négatifs sur la source, avec augmentation horizontale. YOLOv8n conserve ses poids préentraînés COCO et calibre ses seuils de détection sur la source. Le choix de taille de cellule HOG, de seuil de score, de NMS et de CLAHE s'effectue uniquement sur le lot de calibrage source. Les deux méthodes utilisent les mêmes partitions indépendantes.
-
-Les fenêtres HOG mesurent 64 × 128 px, avec un pas de 8 px, un rapport d'échelle de 1,12, et une dimension maximale de l'image de 800 px. Les cellules 8 et 16 sont comparées. Le SVM linéaire utilise C=0,05 ; les positifs sont les recadrages des boîtes et les négatifs sont des fenêtres de faible recouvrement (IoU < 0,1). Les scores HOG sont collectés depuis −0,5, jusqu'à 3 000 candidats par image, et les seuils candidats sont −0,5, 0, 0,5, 1 et 1,5. YOLOv8n utilise des images de 640 px et la classe COCO « personne », collecte les scores dès 0,005 avec NMS préliminaire à 0,95 et compare les seuils 0,05, 0,15, 0,30, 0,50 et 0,70. Le NMS final compare 0,30, 0,50 et 0,65. Le CLAHE agit sur le canal L de Lab avec grille 8 × 8, et compare des limites de contraste 1,5 et 3,0. Les paramètres sont sélectionnés sur le F1 de calibrage, puis l'AP50 en cas d'égalité. Les opérations sont limitées à quatre threads CPU et les prédictions YOLO à poids fixes sont réutilisées dans la même exécution.
-
-Les partitions effectivement évaluées contiennent 20 images Penn de test pour Penn→Fudan (74 images cibles) et 15 images Fudan de test pour Fudan→Penn (96 images cibles). Les 8 expériences calculées utilisent toutes les images du domaine cible.
-
-L'AP@0,5 correspond à l'intégrale de l'enveloppe précision-rappel après appariement unique des boîtes à IoU ≥ 0,5. Le rappel opérationnel utilise le seuil de score sélectionné au calibrage. La perte relative est `(source - cible) / source` ; elle est indéfinie si la mesure source est nulle. Une valeur négative indique une amélioration lors du transfert.
+[Data preparation](setup_data.py) checks downloads against SHA-256 digests. The [Penn–Fudan dataset](https://www.cis.upenn.edu/~jshi/ped_html/) contains 170 images. The released masks include extra annotations, giving 423 instances compared with 345 in the initial study. Photographs and model weights are downloaded separately. See the [protocol and sources](docs/guide.fr.md) and [font licenses](public/fonts).

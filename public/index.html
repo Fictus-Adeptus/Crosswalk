@@ -1,52 +1,578 @@
 <!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Crosswalk — Laboratoire de vision</title>
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('crosswalk-theme')==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body data-view="home">
-  <header class="commandbar">
-    <a class="brand" href="#accueil" aria-label="Crosswalk, accueil"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 13V5h8m10 0h8v8M31 23v8h-8m-10 0H5v-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 22l16-10M10 27l16-10M10 17l16-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>crosswalk<span class="brand-divider"></span><small>V46</small></span></a>
-    <nav class="topnav" aria-label="Navigation"><a href="#accueil" data-route="home" class="active">Accueil</a><a href="#resultats" data-route="results">Résultats</a><a href="#inspection" data-route="inspection">Inspection</a><a href="#methodologie" data-route="methodology">Méthodologie</a></nav>
-    <div class="command-right"><span class="live-status"><i></i> Données calculées</span><button id="theme-toggle" class="icon-button theme-button" aria-label="Changer le thème" aria-pressed="false"><span id="theme-icon">☀</span><span id="theme-label">Clair</span></button><div class="export-group"><button id="export-csv" class="command-button">CSV <span>↗</span></button><button id="export" class="command-button primary">JSON <span>↗</span></button></div></div>
-  </header>
-
-  <main class="home-page" id="home-page">
-    <div class="home-intro"><span class="section-kicker">PROJET V46 · PENN–FUDAN</span><h1>Crosswalk<span>.</span></h1><p class="home-lead">Étude de la robustesse des détecteurs piétons face au changement de domaine.</p><p class="home-description">Comparer HOG+SVM et YOLOv8n sur deux environnements visuels distincts, isoler l’effet du contraste et analyser les prédictions sur des scènes réelles.</p></div>
-    <div class="home-layout"><section class="home-menu" aria-label="Accès aux outils"><h2>Outils de recherche</h2><a href="#resultats" class="home-link"><div class="home-glyph" aria-hidden="true">▥</div><div><h3>Expériences et résultats</h3><p>AP50, rappel, courbes précision–rappel et effet du CLAHE.</p></div><span aria-hidden="true">↗</span></a><a href="#inspection" class="home-link"><div class="home-glyph" aria-hidden="true">⌗</div><div><h3>Inspection des images</h3><p>Explorer les scènes réelles et les boîtes de détection.</p></div><span aria-hidden="true">↗</span></a><a href="#methodologie" class="home-link"><div class="home-glyph" aria-hidden="true">≡</div><div><h3>Méthodologie</h3><p>Comprendre le jeu de données, le calibrage et le protocole.</p></div><span aria-hidden="true">↗</span></a></section><aside class="home-facts"><h2>Expérience</h2><dl><div><dt>Images annotées</dt><dd>170</dd></div><div><dt>Instances</dt><dd>423</dd></div><div><dt>Directions</dt><dd>02</dd></div><div><dt>Configurations</dt><dd>08</dd></div></dl><p><span class="viewer-indicator"></span> Mesures calculées sur données réelles</p><div class="home-credit">EMSI Tanger · Équipe 09<br>Mohamed Amine Belguerouani</div></aside></div>
-  </main>
-
-  <div class="app-layout" id="overview">
-    <aside class="control-rail" aria-label="Configuration de l’expérience">
-      <div class="rail-intro"><span class="section-kicker">PENN–FUDAN</span><h1>Transfert de<br>domaine</h1><p>Détection piétonne<br>Expérimentation V46</p></div>
-      <section class="rail-section"><h2>Expérience</h2><label>Direction</label><div class="seg directions" id="directions"><button data-source="Penn" class="selected"><span>Penn</span><span class="arrow">→</span><span>Fudan</span></button><button data-source="Fudan"><span>Fudan</span><span class="arrow">→</span><span>Penn</span></button></div><label>Traitement</label><div class="seg" id="contrasts"><button data-contrast="original" class="selected">Original</button><button data-contrast="CLAHE">CLAHE</button></div><label for="detector">Détecteur</label><select id="detector"><option>YOLOv8n</option><option>HOG+SVM</option></select></section>
-      <section class="rail-section"><h2>Échantillon</h2><label>Partition</label><div class="seg" id="scopes"><button data-scope="target" class="selected">Cible</button><button data-scope="source">Test source</button></div><label for="image-picker">Identifiant de l’image</label><select id="image-picker"></select></section>
-      <section class="rail-section"><h2>Superpositions</h2><label class="toggle"><input type="checkbox" id="show-gt" checked><span class="legend-dot ground"></span> Vérité terrain</label><label class="toggle"><input type="checkbox" id="show-pred" checked><span class="legend-dot prediction"></span> Prédictions</label><label for="threshold" class="threshold-title">Seuil visuel <b id="threshold-value">—</b></label><input type="range" id="threshold" step="0.01"><div class="setting-hint">Modifie les détections visibles.</div><button id="reset-threshold" class="command-button rail-reset">↺ Seuil calibré</button></section>
-      <div class="rail-bottom"><div><span>Images annotées</span><b>170</b></div><div><span>Instances</span><b>423</b></div><div><span>Expériences</span><b>08</b></div><span class="small-note">EMSI Tanger · Équipe 09</span></div>
-    </aside>
-
-    <main class="workspace">
-      <div class="workspace-heading"><div><span class="section-kicker">LABORATOIRE DE VISION</span><h2 id="workspace-title">Exploration expérimentale</h2></div><span class="workspace-meta">Penn 96 <span>·</span> Fudan 74</span></div>
-      <div class="primary-layout" id="exploration">
-        <section class="viewer panel" aria-label="Visionneuse d’images">
-          <header class="panel-header viewer-header"><div class="panel-title"><span class="viewer-indicator"></span><b id="current-id">—</b><span class="muted">/ image</span></div><div class="image-nav"><button id="previous" aria-label="Image précédente">←</button><span id="image-count">—</span><button id="next" aria-label="Image suivante">→</button></div></header>
-          <div class="image-stage" id="stage" tabindex="0" aria-label="Visionneuse. Flèches gauche et droite pour changer d’image."><div class="image-wrap" id="image-wrap"><img id="sample" alt="Image de piétons Penn-Fudan"><svg id="boxes" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Boîtes de détection"></svg></div><span class="image-empty" id="image-empty">Image en chargement…</span><div class="canvas-corner corner-tl"></div><div class="canvas-corner corner-br"></div><div class="image-tools"><button id="zoom-minus" aria-label="Réduire le zoom">−</button><button id="zoom-reset" aria-label="Réinitialiser le zoom">100 %</button><button id="zoom-plus" aria-label="Agrandir l'image">+</button><button id="fullscreen" aria-label="Afficher en plein écran">⛶</button></div></div>
-          <div class="image-caption"><span><i class="legend-dot ground"></i> Vérité terrain</span><span><i class="legend-dot prediction"></i> Prédictions</span><span class="caption-spacer"></span><span id="box-count"></span></div>
-        </section>
-        <aside class="inspector panel" aria-label="Inspecteur de résultats"><header class="panel-header"><div class="panel-title"><span class="panel-icon">◎</span> Inspecteur</div><span class="tag">IoU 0,50</span></header><section><h3>Image active</h3><div id="image-metrics" class="image-metrics" aria-live="polite"></div></section><section class="inspector-results"><h3>Performance cible</h3><div id="metric-grid" class="metric-grid" aria-live="polite"></div></section><section class="calibration"><h3>Paramètres de calibrage</h3><div id="params" class="params" aria-live="polite"></div></section></aside>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Crosswalk — Laboratoire de vision</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('crosswalk-scene-theme') === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  </head>
+  <body data-view="home">
+    <header class="commandbar">
+      <a class="brand" href="#accueil" aria-label="Crosswalk, accueil"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="identity"
+          aria-hidden="true"
+          viewBox="0 0 48 48"
+          fill="none"
+        >
+          <rect x="1" y="1" width="46" height="46" rx="13" fill="#59142c" />
+          <path
+            d="M9 17V11Q9 9 11 9H17M31 9H37Q39 9 39 11V17M9 31V37Q9 39 11 39H17M31 39H37Q39 39 39 37V31"
+            stroke="#ff937a"
+            stroke-width="3.1"
+            stroke-linecap="round"
+          />
+          <path
+            d="M10 33L18 15H22L16 33ZM20 33L25 15H29L26 33ZM30 33L32 15H36V33Z"
+            fill="#fff4d9"
+          /></svg
+        ><span>crosswalk<span class="brand-divider"></span><small>V46</small></span></a
+      >
+      <nav class="topnav" aria-label="Navigation">
+        <a href="#accueil" data-route="home" class="active">Accueil</a
+        ><a href="#resultats" data-route="results">Résultats</a
+        ><a href="#inspection" data-route="inspection">Inspection</a
+        ><a href="#methodologie" data-route="methodology">Méthodologie</a>
+      </nav>
+      <div class="command-right">
+        <span class="live-status"><i></i> Données calculées</span
+        ><button type="button" id="motion" aria-label="Mettre le décor en pause">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="pause"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M8 5v14M16 5v14"
+              stroke="currentColor"
+              stroke-width="4.2"
+              stroke-linecap="round"
+            /></svg
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="play"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="currentColor" />
+          </svg></button
+        ><button
+          id="theme-toggle"
+          class="icon-button theme-button"
+          aria-label="Changer le thème"
+          aria-pressed="false"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="sun-icon"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <circle cx="12" cy="12" r="5" fill="#ffcc6b" stroke="#ffda91" stroke-width="1.5" />
+            <path
+              d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"
+              stroke="#ffdb91"
+              stroke-width="1.9"
+              stroke-linecap="round"
+            /></svg
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="night-icon"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path d="M10 2.5a9.6 9.6 0 1 0 11.4 11.9A8.3 8.3 0 0 1 10 2.5Z" fill="currentColor" />
+            <path
+              d="M17.5 1.4l1.3 3.9 3.8 1.2-3.8 1.3-1.3 3.8-1.2-3.8-3.9-1.3 3.9-1.2Z"
+              fill="var(--accent)"
+            /></svg
+          ><span id="theme-label">Clair</span>
+        </button>
+        <div class="export-group">
+          <button id="export-csv" class="command-button">CSV <span>↗</span></button
+          ><button id="export" class="command-button primary">JSON <span>↗</span></button>
+        </div>
       </div>
+    </header>
 
-      <section id="comparaison" class="analysis-layout"><article class="panel chart-panel"><div class="panel-header"><div class="panel-title">Courbes précision–rappel</div><span class="tag">IoU 0,50</span></div><div class="chart-content"><div id="pr-legend" class="chart-legend"></div><div id="chart" class="chart"></div><div class="pr-inspector"><div class="inspector-title"><label for="recall-inspector">Inspecter le rappel</label><output id="recall-value">50 %</output></div><input id="recall-inspector" type="range" min="0" max="100" step="1" value="50" aria-describedby="pr-hint"><div id="pr-readout" class="pr-readout"></div><div id="pr-hint" class="setting-hint">Précision au point mesuré le plus proche. — si le rappel n’a pas été atteint.</div></div><p class="chart-foot">AP50 calculée sur les scores collectés. Rappel opérationnel au seuil calibré sur la source.</p></div></article><article class="panel contrast-panel"><div class="panel-header"><div class="panel-title">Effet du CLAHE</div><span class="tag">AP50 cible</span></div><div class="contrast-content"><p>Variation de performance après égalisation du contraste.</p><div id="contrast-bars"></div><div id="contrast-note" class="insight"></div></div></article></section>
-
-      <section id="matrice" class="panel table-panel"><div class="panel-header"><div class="panel-title">Matrice de transfert</div><span class="tag">8 expériences</span></div><div class="table-scroll"><table><thead><tr><th>Transfert</th><th>Détecteur</th><th>Contraste</th><th>AP50 source</th><th>AP50 cible</th><th>Δ AP50</th><th>Rappel source</th><th>Rappel cible</th><th>Δ Rappel</th></tr></thead><tbody id="matrix"></tbody></table></div></section>
-
-      <section id="protocole" class="panel protocol"><div class="panel-header"><div class="panel-title">Protocole d’évaluation</div><span class="tag">Graine 46</span></div><div class="protocol-grid"><div><h3>Apprentissage source <span>60 %</span></h3><p>HOG+SVM apprend sur les boîtes extraites des masques et leurs augmentations horizontales.</p></div><div><h3>Calibrage source <span>20 %</span></h3><p>Réglage des seuils, NMS, cellules HOG et CLAHE. YOLOv8n conserve les poids COCO.</p></div><div><h3>Évaluation source <span>20 %</span></h3><p>Test indépendant et intégralité du domaine cible. AP50, rappel et variation relative.</p></div></div><div class="protocol-note">Les masques officiels contiennent 423 instances, dont 78 ajoutées après l’étude originale (345). Tous sont évalués. <a href="https://www.cis.upenn.edu/~jshi/ped_html/" target="_blank" rel="noreferrer">Source officielle Penn-Fudan ↗</a></div></section>
-      <footer><span>Crosswalk / Vision par ordinateur — V46</span><span>Mohamed Amine Belguerouani</span></footer>
+    <main class="home-page" id="home-page">
+      <!-- Decorative scene -->
+      <div class="panorama" aria-hidden="true">
+        <svg
+          viewBox="0 0 1600 940"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="sun" x2="0" y2="1">
+              <stop stop-color="#fffbe1" />
+              <stop offset="1" stop-color="#ffcb8d" stop-opacity=".3" />
+            </linearGradient>
+          </defs>
+          <circle class="sun-halo" cx="800" cy="510" r="421" fill="#fff7cf19" />
+          <circle cx="800" cy="510" r="372" fill="#fff7cf24" />
+          <circle cx="800" cy="510" r="321" fill="url(#sun)" />
+          <use href="scene.svg#street" />
+          <g id="windows" fill="#ffe4a6">
+            <rect x="1599" y="514" width="6" height="10" />
+            <rect x="1599" y="698" width="6" height="10" />
+            <rect x="1627" y="537" width="6" height="10" />
+            <rect x="1641" y="560" width="6" height="10" />
+            <rect x="1655" y="698" width="6" height="10" />
+            <rect x="60" y="609" width="6" height="10" />
+            <rect x="74" y="701" width="6" height="10" />
+            <rect x="88" y="724" width="6" height="10" />
+            <rect x="134" y="615" width="6" height="10" />
+            <rect x="148" y="592" width="6" height="10" />
+            <rect x="205" y="676" width="6" height="10" />
+            <rect x="233" y="538" width="6" height="10" />
+            <rect x="233" y="653" width="6" height="10" />
+            <rect x="247" y="653" width="6" height="10" />
+            <rect x="287" y="657" width="6" height="10" />
+            <rect x="329" y="726" width="6" height="10" />
+            <rect x="388" y="666" width="6" height="10" />
+            <rect x="416" y="735" width="6" height="10" />
+            <rect x="513" y="668" width="6" height="10" />
+            <rect x="1176" y="702" width="6" height="10" />
+            <rect x="1239" y="625" width="6" height="10" />
+            <rect x="1253" y="648" width="6" height="10" />
+            <rect x="1299" y="658" width="6" height="10" />
+            <rect x="1313" y="727" width="6" height="10" />
+            <rect x="1368" y="701" width="6" height="10" />
+            <rect x="1396" y="678" width="6" height="10" />
+            <rect x="1435" y="706" width="6" height="10" />
+            <rect x="1449" y="706" width="6" height="10" />
+            <rect x="1495" y="538" width="6" height="10" />
+            <rect x="1509" y="699" width="6" height="10" />
+            <rect x="1543" y="684" width="6" height="10" />
+            <rect x="1557" y="707" width="6" height="10" />
+            <rect x="1599" y="615" width="6" height="10" />
+          </g>
+          <g id="tram"></g>
+          <defs>
+            <radialGradient id="lamp">
+              <stop stop-color="#ffea9c" stop-opacity=".92" />
+              <stop offset="1" stop-color="#ffd190" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g transform="translate(115 753) scale(1,1)">
+            <path
+              d="M0 0V-327q0-32 38-39l116-17"
+              fill="none"
+              stroke="var(--hill4)"
+              stroke-width="9"
+            />
+            <rect x="139" y="-390" width="57" height="14" rx="7" fill="var(--hill4)" />
+            <ellipse class="pool" cx="169" cy="-375" rx="82" ry="32" fill="url(#lamp)" />
+            <rect x="147" y="-378" width="44" height="5" rx="2" fill="#ffecb3" />
+            <rect x="-23" y="-227" width="46" height="84" rx="10" fill="var(--hill4)" />
+            <circle cx="0" cy="-205" r="13" class="stop-lamp" fill="#743445" />
+            <circle cx="0" cy="-168" r="13" class="go-lamp" fill="#98f9c6" />
+          </g>
+          <g transform="translate(1490 753) scale(-1,1)">
+            <path
+              d="M0 0V-327q0-32 38-39l116-17"
+              fill="none"
+              stroke="var(--hill4)"
+              stroke-width="9"
+            />
+            <rect x="139" y="-390" width="57" height="14" rx="7" fill="var(--hill4)" />
+            <ellipse class="pool" cx="169" cy="-375" rx="82" ry="32" fill="url(#lamp)" />
+            <rect x="147" y="-378" width="44" height="5" rx="2" fill="#ffecb3" />
+            <rect x="-23" y="-227" width="46" height="84" rx="10" fill="var(--hill4)" />
+            <circle cx="0" cy="-205" r="13" class="stop-lamp" fill="#743445" />
+            <circle cx="0" cy="-168" r="13" class="go-lamp" fill="#98f9c6" />
+          </g>
+        </svg>
+      </div>
+      <div aria-hidden="true" class="person p0" style="--x: 17%; --y: 86%; --h: 23; --dir: 1">
+        <svg aria-hidden="true" viewBox="-55 -145 110 155">
+          <ellipse cx="0" cy="-1" rx="36" ry="4" fill="#311327" opacity=".28" />
+          <g transform="scale(1 1)">
+            <g class="torso">
+              <path
+                class="face"
+                d="M-6 -117v16l10 1v-9q7 2 7 -8h3l-4 -7q-6 -8 -16 0Z"
+                fill="#a95940"
+              />
+              <path
+                d="M-9 -107L-13 -118Q-13 -133 3 -129L12 -123L3 -121L0 -115Q-6 -119 -4 -113ZM-12 -119q1 -15 18 -12l5 5l10 4l-12 1l-19 7Z"
+                fill="#301c35"
+              />
+              <path
+                class="shirt"
+                d="M-7 -107Q5 -108 11 -96L15 -60Q2 -54 -20 -61L-17 -91Q-16 -102 -7 -107"
+                fill="#ffd18a"
+              />
+              <path d="M-14 -99q-17 -7 -18 11l-3 16q-1 7 18 6L-9 -95Z" fill="#44314e" />
+              <path d="M-18 -88l-1 27 15 2 5 -37Z" fill="#33213e" opacity=".28" />
+            </g>
+          </g>
+        </svg>
+        <div class="bbox"><span>01</span></div>
+      </div>
+      <div aria-hidden="true" class="person p1" style="--x: 29%; --y: 92%; --h: 19; --dir: -1">
+        <svg aria-hidden="true" viewBox="-55 -145 110 155">
+          <ellipse cx="0" cy="-1" rx="36" ry="4" fill="#311327" opacity=".28" />
+          <g transform="scale(-1 1)">
+            <g class="torso">
+              <path
+                class="face"
+                d="M-6 -117v16l10 1v-9q7 2 7 -8h3l-4 -7q-6 -8 -16 0Z"
+                fill="#eb9973"
+              />
+              <path
+                d="M-9 -107L-13 -118Q-13 -133 3 -129L12 -123L3 -121L0 -115Q-6 -119 -4 -113ZM-8 -126q-21 14 -13 42l13 -10l5 -30Z"
+                fill="#301c35"
+              />
+              <path
+                class="shirt"
+                d="M-7 -107Q5 -108 11 -96L15 -60Q2 -54 -20 -61L-17 -91Q-16 -102 -7 -107"
+                fill="#f67163"
+              />
+              <path d="M-14 -99q-17 -7 -18 11l-3 16q-1 7 18 6L-9 -95Z" fill="#44314e" />
+              <path d="M-18 -88l-1 27 15 2 5 -37Z" fill="#33213e" opacity=".28" />
+            </g>
+          </g>
+        </svg>
+        <div class="bbox"><span>02</span></div>
+      </div>
+      <div aria-hidden="true" class="person p2" style="--x: 73%; --y: 88%; --h: 20; --dir: 1">
+        <svg aria-hidden="true" viewBox="-55 -145 110 155">
+          <ellipse cx="0" cy="-1" rx="36" ry="4" fill="#311327" opacity=".28" />
+          <g transform="scale(1 1)">
+            <g class="torso">
+              <path
+                class="face"
+                d="M-6 -117v16l10 1v-9q7 2 7 -8h3l-4 -7q-6 -8 -16 0Z"
+                fill="#834030"
+              />
+              <path
+                d="M-9 -107L-13 -118Q-13 -133 3 -129L12 -123L3 -121L0 -115Q-6 -119 -4 -113ZM-11 -115q-6 -18 13 -18l8 8l-16 10Z"
+                fill="#301c35"
+              />
+              <path
+                class="shirt"
+                d="M-7 -107Q5 -108 11 -96L15 -60Q2 -54 -20 -61L-17 -91Q-16 -102 -7 -107"
+                fill="#71bfb5"
+              />
+              <path d="M-14 -99q-17 -7 -18 11l-3 16q-1 7 18 6L-9 -95Z" fill="#44314e" />
+              <path d="M-18 -88l-1 27 15 2 5 -37Z" fill="#33213e" opacity=".28" />
+            </g>
+          </g>
+        </svg>
+        <div class="bbox"><span>03</span></div>
+      </div>
+      <div aria-hidden="true" class="person p3" style="--x: 86%; --y: 95%; --h: 25; --dir: -1">
+        <svg aria-hidden="true" viewBox="-55 -145 110 155">
+          <ellipse cx="0" cy="-1" rx="36" ry="4" fill="#311327" opacity=".28" />
+          <g transform="scale(-1 1)">
+            <g class="torso">
+              <path
+                class="face"
+                d="M-6 -117v16l10 1v-9q7 2 7 -8h3l-4 -7q-6 -8 -16 0Z"
+                fill="#ea8560"
+              />
+              <path
+                d="M-9 -107L-13 -118Q-13 -133 3 -129L12 -123L3 -121L0 -115Q-6 -119 -4 -113ZM-13 -113q-2 -18 12 -18l13 5v6l-13 -2Z"
+                fill="#301c35"
+              />
+              <path
+                class="shirt"
+                d="M-7 -107Q5 -108 11 -96L15 -60Q2 -54 -20 -61L-17 -91Q-16 -102 -7 -107"
+                fill="#ffb25c"
+              />
+              <path d="M-14 -99q-17 -7 -18 11l-3 16q-1 7 18 6L-9 -95Z" fill="#44314e" />
+              <path d="M-18 -88l-1 27 15 2 5 -37Z" fill="#33213e" opacity=".28" />
+            </g>
+          </g>
+        </svg>
+        <div class="bbox"><span>04</span></div>
+      </div>
+      <div class="welcome">
+        <div class="tagline">Vision par ordinateur · Penn–Fudan</div>
+        <h1>Crosswalk<span>.</span></h1>
+        <p>
+          Comment les détecteurs de piétons réagissent-ils<br class="wide" />
+          à un changement d’environnement ?
+        </p>
+        <div class="actions">
+          <a href="#resultats">Comparer les résultats <span>→</span></a
+          ><a href="#inspection">Inspecter les images <span>↗</span></a>
+        </div>
+        <div class="dataset">170 images <i></i> 423 piétons annotés <i></i> 8 expériences</div>
+      </div>
     </main>
-  </div>
-  <script src="app.js"></script>
-</body>
+    <div class="app-layout" id="overview">
+      <button class="filter-switch" aria-expanded="false" aria-controls="controls">
+        Réglages de l’inspection
+      </button>
+      <aside id="controls" class="control-rail" aria-label="Configuration de l’expérience">
+        <div class="rail-intro">
+          <span class="section-kicker">PENN–FUDAN</span>
+          <h1>Transfert de<br />domaine</h1>
+          <p>Détection piétonne<br />Expérimentation V46</p>
+        </div>
+        <section class="rail-section">
+          <h2>Expérience</h2>
+          <label>Direction</label>
+          <div class="seg directions" id="directions">
+            <button data-source="Penn" class="selected">
+              <span>Penn</span><span class="arrow">→</span><span>Fudan</span></button
+            ><button data-source="Fudan">
+              <span>Fudan</span><span class="arrow">→</span><span>Penn</span>
+            </button>
+          </div>
+          <label>Traitement</label>
+          <div class="seg" id="contrasts">
+            <button data-contrast="original" class="selected">Original</button
+            ><button data-contrast="CLAHE">CLAHE</button>
+          </div>
+          <label for="detector">Détecteur</label
+          ><select id="detector">
+            <option>YOLOv8n</option>
+            <option>HOG+SVM</option>
+          </select>
+        </section>
+        <section class="rail-section">
+          <h2>Échantillon</h2>
+          <label>Partition</label>
+          <div class="seg" id="scopes">
+            <button data-scope="target" class="selected">Cible</button
+            ><button data-scope="source">Test source</button>
+          </div>
+          <label for="image-picker">Identifiant de l’image</label
+          ><select id="image-picker"></select>
+        </section>
+        <section class="rail-section">
+          <h2>Superpositions</h2>
+          <label class="toggle"
+            ><input type="checkbox" id="show-gt" checked /><span class="legend-dot ground"></span>
+            Vérité terrain</label
+          ><label class="toggle"
+            ><input type="checkbox" id="show-pred" checked /><span
+              class="legend-dot prediction"
+            ></span>
+            Prédictions</label
+          ><label for="threshold" class="threshold-title"
+            >Seuil visuel <b id="threshold-value">—</b></label
+          ><input type="range" id="threshold" step="0.01" />
+          <div class="setting-hint">Modifie les détections visibles.</div>
+          <button id="reset-threshold" class="command-button rail-reset">↺ Seuil calibré</button>
+        </section>
+        <div class="rail-bottom">
+          <div><span>Images annotées</span><b>170</b></div>
+          <div><span>Instances</span><b>423</b></div>
+          <div><span>Expériences</span><b>08</b></div>
+          <span class="small-note">EMSI Tanger · Équipe 09</span>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <div class="workspace-heading">
+          <div>
+            <span class="section-kicker">LABORATOIRE DE VISION</span>
+            <h2 id="workspace-title">Exploration expérimentale</h2>
+          </div>
+          <span class="workspace-meta">Penn 96 <span>·</span> Fudan 74</span>
+        </div>
+        <div class="primary-layout" id="exploration">
+          <section class="viewer panel" aria-label="Visionneuse d’images">
+            <header class="panel-header viewer-header">
+              <div class="panel-title">
+                <span class="viewer-indicator"></span><b id="current-id">—</b
+                ><span class="muted">/ image</span>
+              </div>
+              <div class="image-nav">
+                <button id="previous" aria-label="Image précédente">←</button
+                ><span id="image-count">—</span
+                ><button id="next" aria-label="Image suivante">→</button>
+              </div>
+            </header>
+            <div
+              class="image-stage"
+              id="stage"
+              tabindex="0"
+              aria-label="Visionneuse. Flèches gauche et droite pour changer d’image."
+            >
+              <div class="image-wrap" id="image-wrap">
+                <img id="sample" alt="Image de piétons Penn-Fudan" /><svg
+                  id="boxes"
+                  xmlns="http://www.w3.org/2000/svg"
+                  role="img"
+                  aria-label="Boîtes de détection"
+                ></svg>
+              </div>
+              <span class="image-empty" id="image-empty">Image en chargement…</span>
+              <div class="canvas-corner corner-tl"></div>
+              <div class="canvas-corner corner-br"></div>
+              <div class="image-tools">
+                <button id="zoom-minus" aria-label="Réduire le zoom">−</button
+                ><button id="zoom-reset" aria-label="Réinitialiser le zoom">100 %</button
+                ><button id="zoom-plus" aria-label="Agrandir l'image">+</button
+                ><button id="fullscreen" aria-label="Afficher en plein écran">⛶</button>
+              </div>
+            </div>
+            <p class="preview-note" id="preview-note" hidden>
+              Boîtes seules · Pour afficher les photos, fermez le serveur et lancez
+              Crosswalk_images.bat ou consultez le README.
+            </p>
+            <div class="image-caption">
+              <span><i class="legend-dot ground"></i> Vérité terrain</span
+              ><span><i class="legend-dot prediction"></i> Prédictions</span
+              ><span class="caption-spacer"></span><span id="box-count"></span>
+            </div>
+          </section>
+          <aside class="inspector panel" aria-label="Inspecteur de résultats">
+            <header class="panel-header">
+              <div class="panel-title"><span class="panel-icon">◎</span> Inspecteur</div>
+              <span class="tag">IoU 0,50</span>
+            </header>
+            <section>
+              <h3>Image active</h3>
+              <div id="image-metrics" class="image-metrics" aria-live="polite"></div>
+            </section>
+            <section class="inspector-results">
+              <h3>Performance cible</h3>
+              <div id="metric-grid" class="metric-grid" aria-live="polite"></div>
+            </section>
+            <section class="calibration">
+              <h3>Paramètres de calibrage</h3>
+              <div id="params" class="params" aria-live="polite"></div>
+            </section>
+          </aside>
+        </div>
+
+        <section id="comparaison" class="analysis-layout">
+          <article class="panel chart-panel">
+            <div class="panel-header">
+              <div class="panel-title">Courbes précision–rappel</div>
+              <span class="tag">IoU 0,50</span>
+            </div>
+            <div class="chart-content">
+              <div id="pr-legend" class="chart-legend"></div>
+              <div id="chart" class="chart"></div>
+              <div class="pr-inspector">
+                <div class="inspector-title">
+                  <label for="recall-inspector">Inspecter le rappel</label
+                  ><output id="recall-value">50 %</output>
+                </div>
+                <input
+                  id="recall-inspector"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="50"
+                  aria-describedby="pr-hint"
+                />
+                <div id="pr-readout" class="pr-readout"></div>
+                <div id="pr-hint" class="setting-hint">
+                  Précision au point mesuré le plus proche. — si le rappel n’a pas été atteint.
+                </div>
+              </div>
+              <p class="chart-foot">
+                AP50 calculée sur les scores collectés. Rappel opérationnel au seuil calibré sur la
+                source.
+              </p>
+            </div>
+          </article>
+          <article class="panel contrast-panel">
+            <div class="panel-header">
+              <div class="panel-title">Effet du CLAHE</div>
+              <span class="tag">AP50 cible</span>
+            </div>
+            <div class="contrast-content">
+              <p>Variation de performance après égalisation du contraste.</p>
+              <div id="contrast-bars"></div>
+              <div id="contrast-note" class="insight"></div>
+            </div>
+          </article>
+        </section>
+
+        <section id="matrice" class="panel table-panel">
+          <div class="panel-header">
+            <div class="panel-title">Matrice de transfert</div>
+            <span class="tag">8 expériences</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Transfert</th>
+                  <th>Détecteur</th>
+                  <th>Contraste</th>
+                  <th>AP50 source</th>
+                  <th>AP50 cible</th>
+                  <th>Δ AP50</th>
+                  <th>Rappel source</th>
+                  <th>Rappel cible</th>
+                  <th>Δ Rappel</th>
+                </tr>
+              </thead>
+              <tbody id="matrix"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="protocole" class="panel protocol">
+          <div class="panel-header">
+            <div class="panel-title">Protocole d’évaluation</div>
+            <span class="tag">Graine 46</span>
+          </div>
+          <div class="protocol-grid">
+            <div>
+              <h3>Apprentissage source <span>60 %</span></h3>
+              <p>
+                HOG+SVM apprend sur les boîtes extraites des masques et leurs augmentations
+                horizontales.
+              </p>
+            </div>
+            <div>
+              <h3>Calibrage source <span>20 %</span></h3>
+              <p>
+                Réglage des seuils, NMS, cellules HOG et CLAHE. YOLOv8n conserve les poids COCO.
+              </p>
+            </div>
+            <div>
+              <h3>Évaluation source <span>20 %</span></h3>
+              <p>
+                Test indépendant et intégralité du domaine cible. AP50, rappel et variation
+                relative.
+              </p>
+            </div>
+          </div>
+          <div class="protocol-note">
+            Les masques officiels contiennent 423 instances, dont 78 ajoutées après l’étude
+            originale (345). Tous sont évalués.
+            <a href="https://www.cis.upenn.edu/~jshi/ped_html/" target="_blank" rel="noreferrer"
+              >Source officielle Penn-Fudan ↗</a
+            >
+          </div>
+        </section>
+        <footer>
+          <span>Crosswalk / Vision par ordinateur — V46</span
+          ><span>Mohamed Amine Belguerouani</span>
+        </footer>
+      </main>
+    </div>
+    <script src="app.js"></script>
+    <script defer src="scene.js"></script>
+  </body>
 </html>

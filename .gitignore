@@ -7,3 +7,9 @@ data/
 weights/
 public/experiment/overlays/
 .uvconfig/
+.ruff_cache/
+.DS_Store
+Thumbs.db
+runs/
+public/experiment/*.tmp
+public/experiment/checkpoint.json
